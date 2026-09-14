@@ -87,6 +87,15 @@
     </form>
   </main>
 
+  <!-- Iframe oculto que recebe a resposta do Apps Script sem sair do aplicativo -->
+  <iframe
+    name="plantao_submit_frame"
+    id="plantao_submit_frame"
+    title="Processamento da retirada"
+    style="position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;"
+    aria-hidden="true">
+  </iframe>
+
   <script src="app.js"></script>
 </body>
 </html>
