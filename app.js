@@ -281,7 +281,7 @@ function setupForm() {
       assinaturaBase64
     });
     formPost.submit();
-    setTimeout(() => formPost.remove(), 3000);
+    setTimeout(() => formPost.remove(), 15000);
   });
 }
 
