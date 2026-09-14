@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+:root{--blue:#093272;--cyan:#05baf5;--bg:#eef4f8;--text:#12345a;--border:#d3e0ea}
+html,body{margin:0;padding:0;width:100%;min-height:100%;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.app-header{width:100%;background:var(--blue);color:#fff;text-align:center;padding:clamp(18px,4vw,34px) 14px clamp(20px,4vw,32px);border-radius:0 0 22px 22px;box-shadow:0 5px 18px rgba(0,0,0,.18)}
+.header-inner{width:100%;max-width:980px;margin:0 auto}
+.brand-logo{display:block;width:min(92vw,760px);height:auto;max-height:260px;object-fit:contain;margin:0 auto 8px}
+.app-header h1{margin:0;font-size:clamp(25px,5vw,42px);line-height:1.08;font-weight:800;letter-spacing:.2px}
+.app-header p{margin:7px 0 0;font-size:clamp(13px,2.6vw,18px);opacity:.96}
+.page{width:100%;max-width:1100px;margin:0 auto;padding:18px clamp(12px,3vw,28px) 34px}
+.alert{display:flex;gap:13px;align-items:flex-start;background:#fff6d8;border:1px solid #f0cf67;border-radius:18px;padding:16px 18px;margin-bottom:16px;color:#17365d}
+.alert-icon{font-size:28px;line-height:1}
+.alert strong{display:block;font-size:16px;margin-bottom:4px}
+.alert p{margin:0;font-size:14px;line-height:1.45}
+.card{background:#fff;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 3px 14px rgba(30,70,100,.09);border:1px solid #e0e8ef}
+.field-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.icon{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:#e6f4ff;font-size:23px}
+h2{margin:0;font-size:clamp(18px,4.3vw,24px);color:#093272}
+h2 b{color:#e53935}
+.field-head p{margin:4px 0 0;color:#5c7187;font-size:13px;line-height:1.3}
+select,input,textarea{display:block;width:100%;border:1px solid #cbd9e5;border-radius:13px;background:#fbfdff;color:#183858;font-size:16px;padding:14px 15px;outline:none}
+select:focus,input:focus,textarea:focus{border-color:#1499e8;box-shadow:0 0 0 3px rgba(20,153,232,.12)}
+textarea{resize:vertical;min-height:110px;line-height:1.4}
+small{display:block;margin-top:7px;color:#75889a;font-size:11px}
+.camera-btn{width:100%;border:0;border-radius:13px;background:#0b8fe8;color:#fff;font-weight:800;font-size:17px;padding:15px;cursor:pointer}
+.camera-btn:active,.submit-btn:active,.clear-btn:active{transform:scale(.99)}
+.preview{margin-top:12px;min-height:120px;border:2px dashed #cad9e5;border-radius:13px;display:flex;align-items:center;justify-content:center;text-align:center;color:#8094a8;background:#f7fafc;overflow:hidden}
+.preview img{display:block;width:100%;height:auto;max-height:360px;object-fit:contain}
+.signature-wrap{position:relative;width:100%;height:220px;border:2px dashed #cad9e5;border-radius:13px;background:#fff;overflow:hidden;touch-action:none}
+#signatureCanvas{display:block;width:100%;height:100%;touch-action:none}
+#signatureHint{position:absolute;inset:0;display:grid;place-items:center;color:#9aaebe;font-size:15px;pointer-events:none}
+.clear-btn{margin-top:10px;border:0;border-radius:11px;background:#e9f0f5;color:#294866;font-weight:700;padding:12px 15px;cursor:pointer}
+.submit-btn{display:block;width:100%;border:0;border-radius:15px;background:#10a66b;color:#fff;font-size:19px;font-weight:800;padding:17px 14px;box-shadow:0 5px 14px rgba(16,166,107,.22);cursor:pointer}
+.submit-btn:disabled{opacity:.6;cursor:wait}
+.status{min-height:22px;text-align:center;font-weight:700;padding:12px 4px}
+.status.ok{color:#087b50}.status.error{color:#c62828}
+@media(min-width:700px){.page{padding-top:24px}.card{padding:22px}.alert{padding:18px 22px}}
+@media(max-width:480px){.app-header{padding-top:16px}.brand-logo{width:94vw;max-height:190px}.page{padding:12px 10px 28px}.card{padding:15px;margin-bottom:11px;border-radius:16px}.alert{margin-bottom:12px;padding:13px 14px;border-radius:15px}.alert p{font-size:12px}.icon{width:40px;height:40px;flex-basis:40px;font-size:21px}.field-head{gap:10px}.field-head p{font-size:12px}select,input,textarea{font-size:16px;padding:13px}.signature-wrap{height:210px}.submit-btn{font-size:18px}}
+@media(display-mode:standalone){.app-header{padding-top:max(16px,env(safe-area-inset-top))}}

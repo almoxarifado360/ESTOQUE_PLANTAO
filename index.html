@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#093272">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Retirada de Plantão">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <title>Retirada de Plantão | Grupo 360</title>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <img class="brand-logo" src="logo-360.png" alt="Grupo 360 Manutenção">
+      <h1>RETIRADA DE PLANTÃO</h1>
+      <p>Controle de materiais, ferramentas e equipamentos</p>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="alert">
+      <div class="alert-icon">⚠️</div>
+      <div>
+        <strong>ATENÇÃO</strong>
+        <p>Este aplicativo é destinado exclusivamente para retiradas realizadas durante o plantão, quando não houver responsável pelo estoque.</p>
+      </div>
+    </section>
+
+    <form id="retiradaForm" novalidate>
+      <section class="card">
+        <div class="field-head"><span class="icon">👨🏻‍🔧</span><div><h2>Plantonista <b>*</b></h2><p>Selecione o responsável pela retirada</p></div></div>
+        <select id="plantonista" required>
+          <option value="">Carregando colaboradores...</option>
+        </select>
+      </section>
+
+      <section class="card">
+        <div class="field-head"><span class="icon">🏷️</span><div><h2>Número do lacre <b>*</b></h2><p>Informe o número do lacre rompido</p></div></div>
+        <input id="lacre" type="text" inputmode="numeric" autocomplete="off" placeholder="Ex.: 48299" required>
+        <small>O número deve corresponder ao lacre retirado do cofre.</small>
+      </section>
+
+      <section class="card">
+        <div class="field-head"><span class="icon">📦</span><div><h2>O que foi retirado <b>*</b></h2><p>Descreva todos os materiais, ferramentas ou equipamentos retirados</p></div></div>
+        <textarea id="retirada" rows="4" placeholder="Ex.: 1 bomba de 1 cv, 2 registros de 50 mm e 1 multímetro." required></textarea>
+      </section>
+
+      <section class="card">
+        <div class="field-head"><span class="icon">📋</span><div><h2>Motivo da retirada <b>*</b></h2><p>Informe para qual finalidade o material foi retirado</p></div></div>
+        <select id="motivo" required>
+          <option value="">Selecione o motivo</option>
+          <option>Atendimento externo</option>
+          <option>Uso na oficina</option>
+          <option>Uso em OS</option>
+          <option>Uso em tarefa interna</option>
+          <option>Automação</option>
+          <option>Venda</option>
+          <option>Manutenção de motor</option>
+          <option>Outro</option>
+        </select>
+      </section>
+
+      <section class="card">
+        <div class="field-head"><span class="icon">📷</span><div><h2>Foto da retirada <b>*</b></h2><p>Tire uma foto dos materiais, ferramentas ou equipamentos retirados</p></div></div>
+        <input id="fotoInput" type="file" accept="image/*" capture="environment" hidden>
+        <button type="button" class="camera-btn" id="fotoBtn">📷&nbsp; TIRAR FOTO</button>
+        <div id="fotoPreview" class="preview empty">A foto aparecerá aqui</div>
+      </section>
+
+      <section class="card signature-card">
+        <div class="field-head"><span class="icon">✍️</span><div><h2>Assinatura <b>*</b></h2><p>Assine abaixo para confirmar a retirada</p></div></div>
+        <div class="signature-wrap">
+          <canvas id="signatureCanvas"></canvas>
+          <div id="signatureHint">Toque e assine aqui</div>
+        </div>
+        <button type="button" class="clear-btn" id="clearSignature">↻&nbsp; LIMPAR ASSINATURA</button>
+      </section>
+
+      <button type="submit" class="submit-btn" id="submitBtn">✓&nbsp; REGISTRAR RETIRADA</button>
+      <div id="status" class="status" role="status"></div>
+    </form>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
