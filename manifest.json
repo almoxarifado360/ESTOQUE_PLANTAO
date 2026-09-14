@@ -1,15 +1,25 @@
 {
-  "name": "Estoque - Plantão | Grupo 360",
-  "short_name": "Retirada Plantão",
-  "description": "Registro de retiradas de materiais, ferramentas e equipamentos durante o plantão.",
+  "name": "Retirada de Plantão - Grupo 360",
+  "short_name": "Plantão 360",
+  "description": "Controle de retiradas de materiais, ferramentas e equipamentos durante o plantão.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#eef4f8",
+  "background_color": "#eef4f9",
   "theme_color": "#093272",
   "icons": [
-    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
-    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

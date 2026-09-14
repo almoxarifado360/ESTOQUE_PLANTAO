@@ -1,187 +1,296 @@
-/*
- * ESTOQUE - PLANTÃO | Frontend GitHub Pages
- * COLE A URL DO SEU WEB APP DO GOOGLE APPS SCRIPT ABAIXO.
- */
-const API_URL = 'COLE_AQUI_A_URL_DO_WEB_APP_DO_APPS_SCRIPT';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwZDLiYSGeuicSssCxnwYVk33UOw_mfVoY13pa-RK2lTCOF7QplEffFl1CXCZH4EZlGLA/exec';
 
 const $ = (id) => document.getElementById(id);
 let fotoBase64 = '';
-let signatureDirty = false;
+let assinaturaBase64 = '';
+let signatureCtx = null;
+let drawing = false;
+let signatureHasInk = false;
 
-document.addEventListener('DOMContentLoaded', () => {
-  carregarColaboradores();
-  setupFoto();
-  setupAssinatura();
-  $('retiradaForm').addEventListener('submit', registrar);
-});
-
-function setStatus(msg, type='') {
+function setStatus(message, type = '') {
   const el = $('status');
-  el.textContent = msg || '';
+  if (!el) return;
+  el.textContent = message || '';
   el.className = 'status' + (type ? ' ' + type : '');
 }
 
-function apiConfigurada() {
-  return API_URL && API_URL.startsWith('https://script.google.com/macros/s/');
+function normalizarColaborador(item) {
+  if (typeof item === 'string') return { nome: item };
+  return {
+    nome: item?.nome || item?.NOME || item?.name || item?.Nome || item?.colaborador || item?.COLABORADOR || '',
+    codigo: item?.codigo || item?.CODIGO || '',
+    empresa: item?.empresa || item?.EMPRESA || '',
+    funcao: item?.funcao || item?.FUNCAO || item?.['FUNÇÃO'] || ''
+  };
 }
 
 function carregarColaboradores() {
   const select = $('plantonista');
-  if (!apiConfigurada()) {
+  if (!select) return;
+  select.innerHTML = '<option value="">Carregando colaboradores...</option>';
+
+  if (!API_URL || API_URL.includes('COLE_AQUI')) {
     select.innerHTML = '<option value="">Configure a URL do Apps Script</option>';
-    setStatus('Falta configurar a URL do Web App no arquivo app.js.', 'error');
+    setStatus('Configure a URL do Web App no app.js.', 'error');
     return;
   }
-  const callback = 'cbColaboradores_' + Date.now();
+
+  const callbackName = '__plantao_cb_' + Date.now();
   const script = document.createElement('script');
-  window[callback] = (res) => {
-    try {
-      const lista = Array.isArray(res) ? res : (res.colaboradores || []);
-      select.innerHTML = '<option value="">Selecione o colaborador</option>';
-      lista.filter(Boolean).sort((a,b)=>String(a).localeCompare(String(b),'pt-BR')).forEach(nome => {
+  const timeout = setTimeout(() => {
+    cleanup();
+    select.innerHTML = '<option value="">Não foi possível carregar os colaboradores</option>';
+    setStatus('Não foi possível consultar os colaboradores. Verifique a implantação do Apps Script.', 'error');
+  }, 15000);
+
+  function cleanup() {
+    clearTimeout(timeout);
+    try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+    script.remove();
+  }
+
+  window[callbackName] = (data) => {
+    cleanup();
+    const lista = Array.isArray(data) ? data : (Array.isArray(data?.colaboradores) ? data.colaboradores : []);
+    select.innerHTML = '<option value="">Selecione o colaborador</option>';
+    lista.map(normalizarColaborador)
+      .filter(c => c.nome)
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+      .forEach(c => {
         const opt = document.createElement('option');
-        opt.value = String(nome);
-        opt.textContent = String(nome);
+        opt.value = c.nome;
+        opt.textContent = c.nome;
         select.appendChild(opt);
       });
-      if (!lista.length) select.innerHTML = '<option value="">Nenhum colaborador ativo</option>';
-    } catch(e) {
-      select.innerHTML = '<option value="">Erro ao carregar colaboradores</option>';
+
+    if (!lista.length) {
+      setStatus('Nenhum colaborador ativo foi retornado pela planilha.', 'error');
+    } else {
+      setStatus('');
     }
+  };
+
+  script.src = API_URL + '?acao=colaboradores&callback=' + encodeURIComponent(callbackName) + '&_=' + Date.now();
+  script.onerror = () => {
     cleanup();
+    select.innerHTML = '<option value="">Erro ao consultar colaboradores</option>';
+    setStatus('Erro ao conectar ao Apps Script.', 'error');
   };
-  const cleanup = () => {
-    try { delete window[callback]; script.remove(); } catch(e){}
-  };
-  script.src = API_URL + '?acao=colaboradores&callback=' + encodeURIComponent(callback);
-  script.onerror = () => { cleanup(); select.innerHTML = '<option value="">Erro de conexão</option>'; setStatus('Não foi possível carregar os colaboradores.', 'error'); };
   document.body.appendChild(script);
 }
 
-function setupFoto() {
-  $('fotoBtn').addEventListener('click', () => $('fotoInput').click());
-  $('fotoInput').addEventListener('change', async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    try {
-      fotoBase64 = await redimensionarImagem(file, 1280, .82);
-      $('fotoPreview').classList.remove('empty');
-      $('fotoPreview').innerHTML = '<img src="' + fotoBase64 + '" alt="Foto da retirada">';
-      $('fotoBtn').textContent = '📷  TIRAR NOVA FOTO';
-    } catch(err) {
-      setStatus('Não foi possível preparar a foto.', 'error');
-    }
-  });
-}
-
-function redimensionarImagem(file, max, quality) {
-  return new Promise((resolve,reject)=>{
+function resizeImage(file, maxSize = 1280, quality = 0.82) {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = reject;
     reader.onload = () => {
       const img = new Image();
-      img.onerror = reject;
       img.onload = () => {
-        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        const scale = Math.min(1, maxSize / Math.max(w, h));
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = w;
+        canvas.height = h;
         const ctx = canvas.getContext('2d');
-        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        ctx.drawImage(img, 0, 0, w, h);
         resolve(canvas.toDataURL('image/jpeg', quality));
       };
+      img.onerror = reject;
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
   });
 }
 
-function setupAssinatura() {
-  const canvas = $('signatureCanvas');
-  const ctx = canvas.getContext('2d');
-  function resize() {
-    const ratio = Math.max(window.devicePixelRatio || 1, 1);
-    const rect = canvas.getBoundingClientRect();
-    const old = signatureDirty ? canvas.toDataURL() : null;
-    canvas.width = Math.round(rect.width * ratio);
-    canvas.height = Math.round(rect.height * ratio);
-    ctx.setTransform(ratio,0,0,ratio,0,0);
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#123f72';
-    if (old) {
-      const img = new Image();
-      img.onload = () => ctx.drawImage(img,0,0,rect.width,rect.height);
-      img.src = old;
+function setupCamera() {
+  const input = $('fotoInput');
+  const btn = $('fotoBtn');
+  const preview = $('fotoPreview');
+  if (!input || !btn) return;
+
+  btn.addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      btn.disabled = true;
+      btn.textContent = '⏳ PROCESSANDO FOTO...';
+      fotoBase64 = await resizeImage(file);
+      preview.classList.remove('empty');
+      preview.innerHTML = '<img alt="Prévia da foto da retirada">';
+      preview.querySelector('img').src = fotoBase64;
+      btn.disabled = false;
+      btn.textContent = '📷 TIRAR NOVA FOTO';
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = '📷 TIRAR FOTO';
+      setStatus('Não foi possível processar a foto.', 'error');
     }
-  }
-  resize();
-  window.addEventListener('resize', () => { if (!signatureDirty) resize(); });
-  let drawing = false;
-  function point(e) {
-    const r = canvas.getBoundingClientRect();
-    return {x:e.clientX-r.left,y:e.clientY-r.top};
-  }
-  canvas.addEventListener('pointerdown', e => { e.preventDefault(); drawing=true; canvas.setPointerCapture(e.pointerId); const p=point(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); signatureDirty=true; $('signatureHint').style.display='none'; });
-  canvas.addEventListener('pointermove', e => { if(!drawing)return; e.preventDefault(); const p=point(e); ctx.lineTo(p.x,p.y); ctx.stroke(); });
-  canvas.addEventListener('pointerup', e => { drawing=false; });
-  canvas.addEventListener('pointercancel', e => { drawing=false; });
-  $('clearSignature').addEventListener('click', () => { ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight); signatureDirty=false; $('signatureHint').style.display='grid'; });
-  window._signatureData = () => signatureDirty ? canvas.toDataURL('image/png') : '';
+  });
 }
 
-function registrar(e) {
-  e.preventDefault();
-  if (!apiConfigurada()) return setStatus('Configure primeiro a URL do Web App do Apps Script.', 'error');
-  const plantonista = $('plantonista').value.trim();
-  const lacre = $('lacre').value.trim();
-  const retirada = $('retirada').value.trim();
-  const motivo = $('motivo').value.trim();
-  const assinaturaBase64 = window._signatureData ? window._signatureData() : '';
-  if (!plantonista) return setStatus('Selecione o plantonista.', 'error');
-  if (!lacre) return setStatus('Informe o número do lacre.', 'error');
-  if (!retirada) return setStatus('Descreva o que foi retirado.', 'error');
-  if (!motivo) return setStatus('Informe o motivo da retirada.', 'error');
-  if (!fotoBase64) return setStatus('Tire a foto dos materiais retirados.', 'error');
-  if (!assinaturaBase64) return setStatus('Faça a assinatura para confirmar a retirada.', 'error');
+function setupSignature() {
+  const canvas = $('signatureCanvas');
+  const hint = $('signatureHint');
+  const clear = $('clearSignature');
+  if (!canvas) return;
 
-  const btn = $('submitBtn');
-  btn.disabled = true;
-  btn.textContent = '⏳  REGISTRANDO...';
-  setStatus('Enviando registro...', '');
+  function fitCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    canvas.width = Math.round(rect.width * ratio);
+    canvas.height = Math.round(rect.height * ratio);
+    signatureCtx = canvas.getContext('2d');
+    signatureCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    signatureCtx.lineWidth = 2.4;
+    signatureCtx.lineCap = 'round';
+    signatureCtx.lineJoin = 'round';
+    signatureCtx.strokeStyle = '#123a73';
+    signatureHasInk = false;
+    assinaturaBase64 = '';
+    if (hint) hint.style.display = 'flex';
+  }
 
-  // Form POST para iframe oculto: funciona no GitHub Pages sem depender de CORS.
-  const iframe = document.createElement('iframe');
-  iframe.name = 'plantaoSubmit_' + Date.now();
-  iframe.style.display = 'none';
-  document.body.appendChild(iframe);
+  function point(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    drawing = true;
+    canvas.setPointerCapture?.(e.pointerId);
+    const p = point(e);
+    signatureCtx.beginPath();
+    signatureCtx.moveTo(p.x, p.y);
+    signatureHasInk = true;
+    if (hint) hint.style.display = 'none';
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = point(e);
+    signatureCtx.lineTo(p.x, p.y);
+    signatureCtx.stroke();
+  });
+
+  const stop = () => {
+    if (!drawing) return;
+    drawing = false;
+    assinaturaBase64 = canvas.toDataURL('image/png');
+  };
+  canvas.addEventListener('pointerup', stop);
+  canvas.addEventListener('pointercancel', stop);
+  canvas.addEventListener('pointerleave', stop);
+
+  clear?.addEventListener('click', () => {
+    const rect = canvas.getBoundingClientRect();
+    signatureCtx.clearRect(0, 0, rect.width, rect.height);
+    assinaturaBase64 = '';
+    signatureHasInk = false;
+    if (hint) hint.style.display = 'flex';
+  });
+
+  window.addEventListener('resize', () => {
+    if (!signatureHasInk) fitCanvas();
+  });
+  requestAnimationFrame(fitCanvas);
+}
+
+function makePostMessageForm(payload) {
   const form = document.createElement('form');
   form.method = 'POST';
   form.action = API_URL;
-  form.target = iframe.name;
+  form.target = 'plantao_submit_frame';
   form.style.display = 'none';
-  const dados = {plantonista,lacre,retirada,motivo,fotoBase64,assinaturaBase64};
-  Object.entries(dados).forEach(([name,value]) => {
+
+  Object.entries(payload).forEach(([key, value]) => {
     const input = document.createElement('input');
-    input.type = 'hidden'; input.name = name; input.value = value;
+    input.type = 'hidden';
+    input.name = key;
+    input.value = value || '';
     form.appendChild(input);
   });
+
   document.body.appendChild(form);
-  let finalizado = false;
-  const concluir = (ok) => {
-    if (finalizado) return; finalizado=true;
-    setTimeout(()=>{iframe.remove();form.remove();},500);
-    btn.disabled=false; btn.textContent='✓  REGISTRAR RETIRADA';
-    if (ok) {
-      setStatus('Retirada enviada. Aguarde alguns segundos para concluir o registro.', 'ok');
-      $('retiradaForm').reset(); fotoBase64=''; signatureDirty=false;
-      $('fotoPreview').className='preview empty'; $('fotoPreview').textContent='A foto aparecerá aqui'; $('fotoBtn').textContent='📷  TIRAR FOTO';
-      const c=$('signatureCanvas'),x=c.getContext('2d');x.clearRect(0,0,c.clientWidth,c.clientHeight);$('signatureHint').style.display='grid';
-    }
-  };
-  // Navegador não expõe a resposta do iframe; usamos onload + pequeno atraso.
-  iframe.onload = () => { if (!finalizado) setTimeout(()=>concluir(true),900); };
-  form.submit();
-  setTimeout(()=>concluir(true),7000);
+  return form;
 }
+
+function setupPostMessageListener() {
+  window.addEventListener('message', (event) => {
+    if (!event.data || event.data.source !== 'ESTOQUE_PLANTAO') return;
+    const btn = $('submitBtn');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '✓  REGISTRAR RETIRADA';
+    }
+    if (event.data.success) {
+      setStatus((event.data.mensagem || 'Retirada registrada com sucesso!') + (event.data.id ? ' ID: ' + event.data.id : ''), 'success');
+      $('retiradaForm')?.reset();
+      fotoBase64 = '';
+      assinaturaBase64 = '';
+      const preview = $('fotoPreview');
+      if (preview) { preview.className = 'preview empty'; preview.textContent = 'A foto aparecerá aqui'; }
+      const fotoBtn = $('fotoBtn');
+      if (fotoBtn) fotoBtn.textContent = '📷 TIRAR FOTO';
+      const canvas = $('signatureCanvas');
+      if (canvas && signatureCtx) {
+        const rect = canvas.getBoundingClientRect();
+        signatureCtx.clearRect(0, 0, rect.width, rect.height);
+        $('signatureHint').style.display = 'flex';
+      }
+    } else {
+      setStatus(event.data.mensagem || 'Não foi possível registrar a retirada.', 'error');
+    }
+  });
+}
+
+function setupForm() {
+  const form = $('retiradaForm');
+  if (!form) return;
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const plantonista = $('plantonista')?.value.trim();
+    const lacre = $('lacre')?.value.trim();
+    const retirada = $('retirada')?.value.trim();
+    const motivo = $('motivo')?.value.trim();
+
+    if (!plantonista) return setStatus('Selecione o plantonista.', 'error');
+    if (!lacre) return setStatus('Informe o número do lacre.', 'error');
+    if (!retirada) return setStatus('Descreva o que foi retirado.', 'error');
+    if (!motivo) return setStatus('Informe o motivo da retirada.', 'error');
+    if (!fotoBase64) return setStatus('Tire a foto dos materiais retirados.', 'error');
+    if (!signatureHasInk || !assinaturaBase64) return setStatus('Faça a assinatura para confirmar a retirada.', 'error');
+
+    const btn = $('submitBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ ENVIANDO...';
+    setStatus('Registrando retirada...', 'loading');
+
+    const formPost = makePostMessageForm({
+      plantonista,
+      lacre,
+      retirada,
+      motivo,
+      fotoBase64,
+      assinaturaBase64
+    });
+    formPost.submit();
+    setTimeout(() => formPost.remove(), 3000);
+  });
+}
+
+function init() {
+  carregarColaboradores();
+  setupCamera();
+  setupSignature();
+  setupPostMessageListener();
+  setupForm();
+}
+
+document.addEventListener('DOMContentLoaded', init);
