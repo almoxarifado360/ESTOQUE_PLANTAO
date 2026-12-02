@@ -47,8 +47,23 @@
       </section>
 
       <section class="card">
-        <div class="field-head"><span class="icon">📦</span><div><h2>O que foi retirado <b>*</b></h2><p>Descreva todos os materiais, ferramentas ou equipamentos retirados</p></div></div>
-        <textarea id="retirada" rows="4" placeholder="Ex.: 1 bomba de 1 cv, 2 registros de 50 mm e 1 multímetro." required></textarea>
+        <div class="field-head"><span class="icon">📦</span><div><h2>Materiais retirados <b>*</b></h2><p>Pesquise pelo código interno ou descrição no cadastro oficial do estoque</p></div></div>
+        <label class="visually-hidden" for="productSearch">Pesquisar material</label>
+        <input id="productSearch" type="text" autocomplete="off" placeholder="Digite código, descrição ou marca...">
+        <div id="productResults" class="product-results" aria-live="polite"></div>
+        <div id="selectedProductInfo" class="selected-product-info">Pesquise e selecione um material para adicioná-lo à retirada.</div>
+        <div class="add-product-row">
+          <div class="quantity-field">
+            <label for="productQty">Quantidade</label>
+            <input id="productQty" type="number" min="0.001" step="0.001" value="1" inputmode="decimal">
+          </div>
+          <button type="button" class="add-product-btn" id="addProductBtn" disabled>＋ ADICIONAR</button>
+        </div>
+        <div class="hint">A baixa será feita pelo código interno. O estoque oficial confere novamente o saldo no momento da confirmação. Limite de 20 materiais por retirada.</div>
+        <div class="items-header"><strong>Itens desta retirada</strong><span id="itemCount">0/20</span></div>
+        <div id="selectedItems" class="selected-items">
+          <div class="items-empty">Nenhum material adicionado.</div>
+        </div>
       </section>
 
       <section class="card">
