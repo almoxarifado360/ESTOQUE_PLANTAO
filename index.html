@@ -47,23 +47,8 @@
       </section>
 
       <section class="card">
-        <div class="field-head"><span class="icon">📦</span><div><h2>Materiais retirados <b>*</b></h2><p>Pesquise pelo código interno ou descrição no cadastro oficial do estoque</p></div></div>
-        <label class="visually-hidden" for="productSearch">Pesquisar material</label>
-        <input id="productSearch" type="text" autocomplete="off" placeholder="Digite código, descrição ou marca...">
-        <div id="productResults" class="product-results" aria-live="polite"></div>
-        <div id="selectedProductInfo" class="selected-product-info">Pesquise e selecione um material para adicioná-lo à retirada.</div>
-        <div class="add-product-row">
-          <div class="quantity-field">
-            <label for="productQty">Quantidade</label>
-            <input id="productQty" type="number" min="0.001" step="0.001" value="1" inputmode="decimal">
-          </div>
-          <button type="button" class="add-product-btn" id="addProductBtn" disabled>＋ ADICIONAR</button>
-        </div>
-        <div class="hint">A baixa será feita pelo código interno. O estoque oficial confere novamente o saldo no momento da confirmação. Limite de 20 materiais por retirada.</div>
-        <div class="items-header"><strong>Itens desta retirada</strong><span id="itemCount">0/20</span></div>
-        <div id="selectedItems" class="selected-items">
-          <div class="items-empty">Nenhum material adicionado.</div>
-        </div>
+        <div class="field-head"><span class="icon">📦</span><div><h2>O que foi retirado <b>*</b></h2><p>Descreva todos os materiais, ferramentas ou equipamentos retirados</p></div></div>
+        <textarea id="retirada" rows="4" placeholder="Ex.: 1 bomba de 1 cv, 2 registros de 50 mm e 1 multímetro." required></textarea>
       </section>
 
       <section class="card">
@@ -99,11 +84,25 @@
 
       <button type="submit" class="submit-btn" id="submitBtn">✓&nbsp; REGISTRAR RETIRADA</button>
       <div id="status" class="status" role="status"></div>
+
+      <section id="whatsappNotifyArea" class="whatsapp-notify" hidden aria-live="polite">
+        <p>Retirada registrada. Para avisar também pelo WhatsApp, toque no botão abaixo e depois pressione <strong>Enviar</strong> na conversa.</p>
+        <a id="whatsappNotifyBtn" class="whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer">
+          💬 ENVIAR AVISO PELO WHATSAPP
+        </a>
+      </section>
     </form>
   </main>
 
-  <iframe name="plantao_submit_frame" id="plantao_submit_frame" title="Processamento da retirada" style="position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;" aria-hidden="true"></iframe>
-
   <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((error) => {
+          console.warn('Não foi possível registrar o Service Worker:', error);
+        });
+      });
+    }
+  </script>
 </body>
 </html>
